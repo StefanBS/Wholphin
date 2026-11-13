@@ -1,10 +1,14 @@
 package com.github.damontecres.wholphin.services
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -106,6 +110,20 @@ class MusicService
         private var activityTracker: TrackActivityPlaybackListener? = null
         private var websocketJob: Job? = null
 
+        // Turning the TV off over HDMI-CEC puts the device into standby, but the HDMI link can
+        // stay up so audio-becoming-noisy never fires; without this the music keeps playing
+        // into an audio system that may now be at a different volume.
+        private val screenOffReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    Timber.i("Screen turned off, pausing music")
+                    player.pause()
+                }
+            }
+
         private suspend fun preferAc3Surround() =
             userPreferencesService
                 .getCurrent()
@@ -138,6 +156,12 @@ class MusicService
                                 }
                             }.also { player.addListener(it) }
                         websocketJob = subscribe()
+                        ContextCompat.registerReceiver(
+                            context,
+                            screenOffReceiver,
+                            IntentFilter(Intent.ACTION_SCREEN_OFF),
+                            ContextCompat.RECEIVER_NOT_EXPORTED,
+                        )
                     }
                 }
             }
@@ -155,6 +179,8 @@ class MusicService
                 Timber.i("Stopping music")
                 if (mediaSession == null) {
                     Timber.w("Stopping but no MediaSession")
+                } else {
+                    context.unregisterReceiver(screenOffReceiver)
                 }
                 mediaSession?.release()
                 mediaSession = null
