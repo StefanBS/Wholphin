@@ -110,9 +110,8 @@ class MusicService
         private var activityTracker: TrackActivityPlaybackListener? = null
         private var websocketJob: Job? = null
 
-        // Turning the TV off over HDMI-CEC puts the device into standby, but the HDMI link can
-        // stay up so audio-becoming-noisy never fires; without this the music keeps playing
-        // into an audio system that may now be at a different volume.
+        // Turning the TV off over HDMI-CEC doesn't stop the music on its own, so it would keep
+        // playing while the TV is off.
         private val screenOffReceiver =
             object : BroadcastReceiver() {
                 override fun onReceive(

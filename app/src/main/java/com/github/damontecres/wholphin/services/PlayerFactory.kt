@@ -227,7 +227,6 @@ class PlayerFactory
                 .setMediaSourceFactory(mediaSourceFactory)
                 .setRenderersFactory(renderersFactory)
                 .setTrackSelector(trackSelector)
-                .setHandleAudioBecomingNoisy(true)
                 .build()
                 .also {
                     it.setAudioAttributes(
